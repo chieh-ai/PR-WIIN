@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="refresh" content="10;url=https://super-coach-plum.vercel.app/">
   <title>WIIN AAR 門市人員任務追蹤表</title>
   <!-- Google Fonts: Inter & Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -601,7 +602,7 @@
       border-radius: 20px;
       padding: 36px 32px;
       width: 100%;
-      max-width: 380px;
+      max-width: 440px;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
       text-align: center;
       display: flex;
@@ -694,6 +695,60 @@
       display: block;
     }
 
+    .deprecated-icon {
+      width: 64px;
+      height: 64px;
+      background: #fef2f2;
+      color: #dc2626;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+      font-size: 2rem;
+      border: 1px solid #fecaca;
+    }
+
+    .deprecated-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #dc2626;
+      letter-spacing: -0.01em;
+    }
+
+    .deprecated-message {
+      font-size: 0.98rem;
+      line-height: 1.7;
+      color: #334155;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .redirect-box {
+      font-size: 0.88rem;
+      color: #475569;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .redirect-countdown {
+      display: inline-block;
+      min-width: 24px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #2563eb;
+    }
+
+    .redirect-url {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      word-break: break-all;
+    }
+
     /* Logout Button in Header */
     .logout-btn {
       background: rgba(239, 68, 68, 0.2);
@@ -719,19 +774,24 @@
 </head>
 <body>
 
-  <!-- Login Screen Overlay -->
+  <!-- Login Screen Overlay (Deprecated Notice & Auto Redirect) -->
   <div class="login-overlay" id="login-overlay">
     <div class="login-card">
-      <div class="login-icon">🔒</div>
+      <div class="deprecated-icon">⚠️</div>
       <div>
-        <h2 class="login-title">系統密碼驗證</h2>
-        <p class="login-subtitle">WIIN AAR 門市人員任務追蹤表</p>
+        <h2 class="deprecated-title">此培訓任務進度網頁已停用！</h2>
       </div>
-      <form class="login-form" onsubmit="handleLogin(event)">
-        <input type="password" id="login-password" class="login-input" placeholder="請輸入存取密碼..." autocomplete="current-password" required>
-        <div class="login-error" id="login-error">⚠️ 密碼錯誤，請重新輸入</div>
-        <button type="submit" class="login-btn">驗證登入</button>
-      </form>
+      <div class="deprecated-message">
+        請以 SalesCoach app 帳號登入新系統，<br>
+        以確認個人學習歷程及任務進度。
+      </div>
+      <div class="redirect-box">
+        <div>
+          將於 <span class="redirect-countdown" id="redirect-countdown">10</span> 秒後自動導向新系統...
+        </div>
+        <a href="https://super-coach-plum.vercel.app/" class="login-btn" style="text-decoration: none; display: block;">立即前往新系統 →</a>
+        <div class="redirect-url">https://super-coach-plum.vercel.app/</div>
+      </div>
     </div>
   </div>
 
@@ -1176,56 +1236,35 @@
       document.getElementById('detail-modal').classList.remove('active');
     }
 
-    // Passcode Authentication
-    const PASSCODE = 'Wiin2026';
+    // Deprecated Notice & 10-second Auto Redirect
+    const REDIRECT_URL = 'https://super-coach-plum.vercel.app/';
 
-    function checkAuth() {
-      const isAuth = sessionStorage.getItem('wiin_auth') === 'true';
+    function startRedirectCountdown() {
+      sessionStorage.removeItem('wiin_auth');
       const loginOverlay = document.getElementById('login-overlay');
       const appContainer = document.getElementById('app-container');
+      if (loginOverlay) loginOverlay.style.display = 'flex';
+      if (appContainer) appContainer.classList.add('hidden');
 
-      if (isAuth) {
-        loginOverlay.style.display = 'none';
-        appContainer.classList.remove('hidden');
-        initStoreFilter();
-        initStatusFilter();
-        renderTable();
-      } else {
-        loginOverlay.style.display = 'flex';
-        appContainer.classList.add('hidden');
-        document.getElementById('login-password').value = '';
-        document.getElementById('login-error').classList.remove('active');
-        setTimeout(() => {
-          const pwdInput = document.getElementById('login-password');
-          if (pwdInput) pwdInput.focus();
-        }, 100);
-      }
-    }
+      let secondsLeft = 10;
+      const countdownEl = document.getElementById('redirect-countdown');
+      if (countdownEl) countdownEl.textContent = secondsLeft;
 
-    function handleLogin(e) {
-      if (e) e.preventDefault();
-      const input = document.getElementById('login-password');
-      const errorMsg = document.getElementById('login-error');
-
-      if (input.value === PASSCODE) {
-        sessionStorage.setItem('wiin_auth', 'true');
-        errorMsg.classList.remove('active');
-        checkAuth();
-      } else {
-        errorMsg.classList.add('active');
-        input.value = '';
-        input.focus();
-      }
-    }
-
-    function handleLogout() {
-      sessionStorage.removeItem('wiin_auth');
-      checkAuth();
+      const timer = setInterval(() => {
+        secondsLeft -= 1;
+        if (countdownEl && secondsLeft >= 0) {
+          countdownEl.textContent = secondsLeft;
+        }
+        if (secondsLeft <= 0) {
+          clearInterval(timer);
+          window.location.replace(REDIRECT_URL);
+        }
+      }, 1000);
     }
 
     // On Page Load
     window.addEventListener('DOMContentLoaded', () => {
-      checkAuth();
+      startRedirectCountdown();
     });
   </script>
 </body>
